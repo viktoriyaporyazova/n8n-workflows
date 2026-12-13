@@ -1,0 +1,258 @@
+{
+  "name": "Campaign report summariser",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d282ef7d-d13e-4875-8c89-da0aedb5769f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Campaign data.",
+          "cachedResultUrl": "YOUR_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 218874917,
+          "mode": "list",
+          "cachedResultName": "campaigns",
+          "cachedResultUrl": "YOUR_SHEET_ID"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2bb64c57-78b1-47cb-9b1b-f88022bdf507",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "EvF4RzGBdn8wprPI",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "709bdb6d-d7aa-4582-a419-7cb22ff365c0",
+              "name": "ctr_percent",
+              "value": "={{ $json.impressions > 0 ? Math.round($json.clicks / $json.impressions * 10000) / 100 : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "2ab25d67-21df-44f1-9d51-7665e0d00e56",
+              "name": "cpc_eur",
+              "value": "={{ $json.clicks > 0 ? Math.round($json.cost_eur / $json.clicks * 100) / 100 : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "71766e1a-7b22-4078-9cc2-1e5801e0f86e",
+              "name": "conversion_rate_percent",
+              "value": "={{ $json.clicks > 0 ? Math.round($json.conversions / $json.clicks * 10000) / 100 : 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "236617dc-cd8c-41d3-810e-eea00397926d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "campaigns",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "e3db37bd-a7d8-46d2-b133-65201ade3cc5",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "list",
+          "cachedResultName": "claude-haiku-5-5"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a marketing analyst writing for a non-technical account manager.\n\nBelow is campaign data in JSON. All metrics are already calculated. Do not recalculate, add up or invent any numbers. Use only the values given. Use plain text only. No markdown, no asterisks.\n\nRules:\n- Campaigns with 0 impressions are paused. List them separately and do not evaluate them.\n- Write in plain English, maximum 150 words.\n\nStructure:\n1. Best performers: the 2 campaigns with the highest conversion rate, with their numbers.\n2. Needs attention: campaigns with high cost but few or no conversions.\n3. Paused campaigns.\n4. One practical next step.\n\nData:\n{{ JSON.stringify($json.campaigns) }}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 2000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "c4142add-5096-4bb2-a824-d495a979c787",
+      "name": "Message a model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "Ce9Qnb9O3mdGQ7gJ",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "Campaign performance summary",
+        "emailType": "text",
+        "message": "={{ $json.content.find(c => c.type === 'text').text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "bf4bf750-80f2-4c61-8f41-ff3ea54bc285",
+      "name": "Send a message",
+      "webhookId": "82874207-7e3c-4149-a1bb-f7bd7005c756",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "d17eCzPAu0hIyg4z",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "3c180802-e809-49c6-82c3-2deba8c64f40",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -192
+      ],
+      "id": "3d19c07c-1a24-45c7-938d-71b9ab92176b",
+      "name": "Webhook",
+      "webhookId": "3c180802-e809-49c6-82c3-2deba8c64f40"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b0a95223-b4f3-4d61-95aa-3a1ed1aebff3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "724536d24e368c6ed20c3a5ed8d987ff696251f723823dccd5db3b58b9dfbd03"
+  },
+  "nodeGroups": [],
+  "id": "iTMXKx0w3vbJSR7p",
+  "tags": []
+}
